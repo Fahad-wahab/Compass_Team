@@ -1,0 +1,384 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable security primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    // Validation blueprint: User
+    function isValidUser(data) {
+      return data.keys().hasAll(['email', 'name', 'createdAt'])
+        && data.keys().hasOnly(['email', 'name', 'createdAt'])
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    // Validation blueprint: Profile
+    function isValidProfile(data) {
+      return data.keys().hasAll([
+          'fieldOfStudy',
+          'degreeLevel',
+          'interests',
+          'experience',
+          'location',
+          'country',
+          'willingToRelocate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'fieldOfStudy',
+          'degreeLevel',
+          'interests',
+          'experience',
+          'location',
+          'country',
+          'willingToRelocate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.fieldOfStudy is string
+        && data.fieldOfStudy.size() >= 2
+        && data.fieldOfStudy.size() <= 150
+        && data.degreeLevel is string
+        && data.degreeLevel in ['BACHELOR', 'MASTER', 'PHD', 'GRADUATED']
+        && data.interests is list
+        && data.interests.size() >= 1
+        && data.interests.size() <= 20
+        && data.interests[0] is string
+        && data.interests[0].size() >= 1
+        && data.interests[0].size() <= 80
+        && data.experience is list
+        && data.experience.size() <= 15
+        && (
+          data.experience.size() == 0 || (
+            data.experience[0] is map
+            && data.experience[0].keys().hasAll(['title', 'org', 'duration', 'description'])
+            && data.experience[0].keys().hasOnly(['title', 'org', 'duration', 'description'])
+            && data.experience[0].title is string
+            && data.experience[0].title.size() >= 1
+            && data.experience[0].title.size() <= 150
+            && data.experience[0].org is string
+            && data.experience[0].org.size() >= 1
+            && data.experience[0].org.size() <= 150
+            && data.experience[0].duration is string
+            && data.experience[0].duration.size() >= 1
+            && data.experience[0].duration.size() <= 80
+            && data.experience[0].description is string
+            && data.experience[0].description.size() <= 1000
+          )
+        )
+        && data.location is string
+        && data.location.size() >= 2
+        && data.location.size() <= 120
+        && data.country is string
+        && data.country.size() >= 2
+        && data.country.size() <= 100
+        && data.willingToRelocate is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: SavedOpportunity
+    function isValidSavedOpportunity(data) {
+      return data.keys().hasAll([
+          'type',
+          'title',
+          'organization',
+          'location',
+          'url',
+          'matchScore',
+          'readinessScore',
+          'readinessLabel',
+          'deadline',
+          'savedAt'
+        ])
+        && data.keys().hasOnly([
+          'type',
+          'title',
+          'organization',
+          'location',
+          'url',
+          'matchScore',
+          'readinessScore',
+          'readinessLabel',
+          'deadline',
+          'savedAt'
+        ])
+        && data.type is string
+        && data.type in ['INTERNSHIP', 'JOB', 'SCHOLARSHIP']
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.organization is string
+        && data.organization.size() >= 1
+        && data.organization.size() <= 150
+        && data.location is string
+        && data.location.size() >= 1
+        && data.location.size() <= 150
+        && data.url is string
+        && data.url.size() >= 1
+        && data.url.size() <= 500
+        && data.url.matches('^https?://.*')
+        && (data.matchScore is int || data.matchScore is float)
+        && data.matchScore >= 0
+        && data.matchScore <= 100
+        && (data.readinessScore is int || data.readinessScore is float)
+        && data.readinessScore >= 0
+        && data.readinessScore <= 100
+        && data.readinessLabel is string
+        && data.readinessLabel.size() >= 1
+        && data.readinessLabel.size() <= 60
+        && (data.deadline == null || (data.deadline is string && data.deadline.size() <= 60))
+        && data.savedAt is timestamp;
+    }
+
+    // Validation blueprint: CareerPathway
+    function isValidCareerPathway(data) {
+      return data.keys().hasAll([
+          'summary',
+          'tracks',
+          'profileUpdatedAt',
+          'generatedAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'summary',
+          'tracks',
+          'profileUpdatedAt',
+          'generatedAt',
+          'updatedAt'
+        ])
+        && data.summary is string
+        && data.summary.size() >= 10
+        && data.summary.size() <= 1500
+        && data.profileUpdatedAt is string
+        && data.profileUpdatedAt.size() >= 1
+        && data.profileUpdatedAt.size() <= 80
+        && data.tracks is list
+        && data.tracks.size() >= 1
+        && data.tracks.size() <= 5
+        && data.tracks[0] is map
+        && data.tracks[0].keys().hasAll([
+          'id',
+          'title',
+          'regionFocus',
+          'fitSummary',
+          'timeline',
+          'targetRoles',
+          'requiredSkills',
+          'milestones'
+        ])
+        && data.tracks[0].keys().hasOnly([
+          'id',
+          'title',
+          'regionFocus',
+          'fitSummary',
+          'timeline',
+          'targetRoles',
+          'requiredSkills',
+          'milestones'
+        ])
+        && data.tracks[0].id is string
+        && data.tracks[0].id.size() >= 1
+        && data.tracks[0].id.size() <= 64
+        && data.tracks[0].title is string
+        && data.tracks[0].title.size() >= 2
+        && data.tracks[0].title.size() <= 150
+        && data.tracks[0].regionFocus is string
+        && data.tracks[0].regionFocus in ['PAKISTAN', 'INTERNATIONAL', 'REMOTE_GLOBAL']
+        && data.tracks[0].fitSummary is string
+        && data.tracks[0].fitSummary.size() >= 5
+        && data.tracks[0].fitSummary.size() <= 500
+        && data.tracks[0].timeline is string
+        && data.tracks[0].timeline.size() >= 2
+        && data.tracks[0].timeline.size() <= 100
+        && data.tracks[0].targetRoles is list
+        && data.tracks[0].targetRoles.size() >= 1
+        && data.tracks[0].targetRoles.size() <= 8
+        && data.tracks[0].targetRoles[0] is string
+        && data.tracks[0].targetRoles[0].size() <= 100
+        && data.tracks[0].requiredSkills is list
+        && data.tracks[0].requiredSkills.size() >= 1
+        && data.tracks[0].requiredSkills.size() <= 12
+        && data.tracks[0].requiredSkills[0] is string
+        && data.tracks[0].requiredSkills[0].size() <= 80
+        && data.tracks[0].milestones is list
+        && data.tracks[0].milestones.size() >= 1
+        && data.tracks[0].milestones.size() <= 8
+        && data.tracks[0].milestones[0] is map
+        && data.tracks[0].milestones[0].keys().hasAll(['id', 'title', 'timeframe', 'action', 'completed'])
+        && data.tracks[0].milestones[0].keys().hasOnly(['id', 'title', 'timeframe', 'action', 'completed'])
+        && data.tracks[0].milestones[0].id is string
+        && data.tracks[0].milestones[0].id.size() >= 1
+        && data.tracks[0].milestones[0].id.size() <= 64
+        && data.tracks[0].milestones[0].title is string
+        && data.tracks[0].milestones[0].title.size() >= 2
+        && data.tracks[0].milestones[0].title.size() <= 150
+        && data.tracks[0].milestones[0].timeframe is string
+        && data.tracks[0].milestones[0].timeframe.size() >= 2
+        && data.tracks[0].milestones[0].timeframe.size() <= 80
+        && data.tracks[0].milestones[0].action is string
+        && data.tracks[0].milestones[0].action.size() >= 2
+        && data.tracks[0].milestones[0].action.size() <= 400
+        && data.tracks[0].milestones[0].completed is bool
+        && data.generatedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Users collection: strict owner read/write, PII protected
+    match /users/{uid} {
+      allow get: if isValidId(uid) && isOwner(uid);
+      allow list: if false;
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isValidUser(incoming())
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(uid)
+        && isOwner(uid)
+        && isValidUser(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name'])
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if false;
+    }
+
+    // Profiles collection: strict owner read/write
+    match /profiles/{uid} {
+      allow get: if isValidId(uid) && isOwner(uid);
+      allow list: if false;
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isValidProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid)
+        && isOwner(uid)
+        && isValidProfile(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fieldOfStudy',
+          'degreeLevel',
+          'interests',
+          'experience',
+          'location',
+          'country',
+          'willingToRelocate',
+          'updatedAt'
+        ])
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(uid) && isOwner(uid);
+    }
+
+    // Career pathways collection: strict owner read/write
+    match /careerPathways/{uid} {
+      allow get: if isValidId(uid) && isOwner(uid);
+      allow list: if false;
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isValidCareerPathway(incoming())
+        && incoming().generatedAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid)
+        && isOwner(uid)
+        && isValidCareerPathway(incoming())
+        && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'summary',
+              'tracks',
+              'profileUpdatedAt',
+              'generatedAt',
+              'updatedAt'
+            ])
+            && incoming().generatedAt == request.time
+            && incoming().updatedAt == request.time
+          )
+          ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'tracks',
+              'updatedAt'
+            ])
+            && incoming().generatedAt == existing().generatedAt
+            && incoming().updatedAt == request.time
+          )
+        );
+      allow delete: if isValidId(uid) && isOwner(uid);
+    }
+
+    // Saved opportunities subcollection: strict owner read/write
+    match /savedOpportunities/{uid}/items/{externalId} {
+      allow get: if isValidId(uid) && isValidId(externalId) && isOwner(uid);
+      allow list: if isValidId(uid) && isOwner(uid);
+      allow create: if isValidId(uid)
+        && isValidId(externalId)
+        && isOwner(uid)
+        && isValidSavedOpportunity(incoming())
+        && incoming().savedAt == request.time;
+      allow update: if isValidId(uid)
+        && isValidId(externalId)
+        && isOwner(uid)
+        && isValidSavedOpportunity(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'type',
+          'title',
+          'organization',
+          'location',
+          'url',
+          'matchScore',
+          'readinessScore',
+          'readinessLabel',
+          'deadline',
+          'savedAt'
+        ])
+        && incoming().savedAt == request.time;
+      allow delete: if isValidId(uid) && isValidId(externalId) && isOwner(uid);
+    }
+
+    // Scholarships catalog: read-only for verified signed-in users
+    match /scholarships/{externalId} {
+      allow get: if isValidId(externalId) && isVerifiedUser();
+      allow list: if isVerifiedUser();
+      allow create, update, delete: if false;
+    }
+
+    // Opportunity cache: denied to all client requests
+    match /opportunityCache/{cacheKey} {
+      allow read, write: if false;
+    }
+  }
+}

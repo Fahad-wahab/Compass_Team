@@ -1,0 +1,318 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated Compass user identity record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified user email address from Google Sign-In."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "User display name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user record was first created."
+        }
+      },
+      "required": ["email", "name", "createdAt"]
+    },
+    "Profile": {
+      "title": "Profile",
+      "description": "Student or graduate academic, interest, and experience profile.",
+      "type": "object",
+      "properties": {
+        "fieldOfStudy": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150,
+          "description": "Academic major or field of study."
+        },
+        "degreeLevel": {
+          "type": "string",
+          "enum": ["BACHELOR", "MASTER", "PHD", "GRADUATED"],
+          "description": "Current degree level or graduation status."
+        },
+        "interests": {
+          "type": "array",
+          "description": "List of career, research, or industry interest tags (1 to 20 items, max 80 chars each)."
+        },
+        "experience": {
+          "type": "array",
+          "description": "List of academic, internship, or work experiences (0 to 15 items)."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "City of residence."
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Country of residence, defaulting to Pakistan."
+        },
+        "willingToRelocate": {
+          "type": "boolean",
+          "description": "Whether the student is open to relocating for opportunities."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": [
+        "fieldOfStudy",
+        "degreeLevel",
+        "interests",
+        "experience",
+        "location",
+        "country",
+        "willingToRelocate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedOpportunity": {
+      "title": "SavedOpportunity",
+      "description": "Bookmarked internship, job, or scholarship opportunity for a user.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["INTERNSHIP", "JOB", "SCHOLARSHIP"],
+          "description": "Opportunity category."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Opportunity title."
+        },
+        "organization": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150,
+          "description": "Hosting company, university, or foundation."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150,
+          "description": "Opportunity city or country."
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^https?://",
+          "description": "External application URL."
+        },
+        "matchScore": {
+          "type": "number",
+          "description": "Profile alignment score (0-100)."
+        },
+        "readinessScore": {
+          "type": "number",
+          "description": "Applicant readiness score (0-100)."
+        },
+        "readinessLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Human-readable readiness tier."
+        },
+        "deadline": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Application deadline string, or null if rolling."
+        },
+        "savedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when opportunity was saved."
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "organization",
+        "location",
+        "url",
+        "matchScore",
+        "readinessScore",
+        "readinessLabel",
+        "deadline",
+        "savedAt"
+      ]
+    },
+    "Scholarship": {
+      "title": "Scholarship",
+      "description": "Curated scholarship record available to signed-in users.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Scholarship name."
+        },
+        "organization": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150,
+          "description": "Funding organization or government program."
+        },
+        "country": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Destination or issuing country."
+        },
+        "degreeLevels": {
+          "type": "array",
+          "description": "Eligible degree levels."
+        },
+        "fields": {
+          "type": "array",
+          "description": "Eligible fields of study."
+        },
+        "eligibility": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Eligibility criteria summary."
+        },
+        "deadline": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Deadline string or null."
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^https?://",
+          "description": "Official scholarship URL."
+        },
+        "isInternational": {
+          "type": "boolean",
+          "description": "Whether the scholarship is outside Pakistan."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Detailed scholarship summary."
+        }
+      },
+      "required": [
+        "title",
+        "organization",
+        "country",
+        "degreeLevels",
+        "fields",
+        "eligibility",
+        "deadline",
+        "url",
+        "isInternational",
+        "description"
+      ]
+    },
+    "OpportunityCache": {
+      "title": "OpportunityCache",
+      "description": "Cached opportunity lookup payload keyed by query hash.",
+      "type": "object",
+      "properties": {
+        "payload": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 500000,
+          "description": "Serialized JSON payload of cached opportunity search results."
+        },
+        "fetchedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the cache entry was stored."
+        }
+      },
+      "required": ["payload", "fetchedAt"]
+    },
+    "CareerPathway": {
+      "title": "CareerPathway",
+      "description": "AI-generated personalized career pathway tracks and milestones for a student.",
+      "type": "object",
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1500,
+          "description": "High-level strategic summary tailored to the student profile."
+        },
+        "tracks": {
+          "type": "array",
+          "description": "1 to 5 tailored career tracks with target roles, skills, and milestones."
+        },
+        "profileUpdatedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Timestamp of the profile version used to generate this pathway."
+        },
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when pathway tracks were generated."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest milestone or pathway update."
+        }
+      },
+      "required": ["summary", "tracks", "profileUpdatedAt", "generatedAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User identity documents keyed by Firebase Auth UID."
+    },
+    "/profiles/{uid}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "Student profile documents keyed by Firebase Auth UID."
+    },
+    "/careerPathways/{uid}": {
+      "schema": { "$ref": "#/entities/CareerPathway" },
+      "description": "Generated career pathway tracks and milestone progress keyed by Firebase Auth UID."
+    },
+    "/savedOpportunities/{uid}/items/{externalId}": {
+      "schema": { "$ref": "#/entities/SavedOpportunity" },
+      "description": "Saved opportunities belonging to the user identified by UID."
+    },
+    "/scholarships/{externalId}": {
+      "schema": { "$ref": "#/entities/Scholarship" },
+      "description": "Read-only scholarship catalog for signed-in users."
+    },
+    "/opportunityCache/{cacheKey}": {
+      "schema": { "$ref": "#/entities/OpportunityCache" },
+      "description": "Locked cache collection reserved for backend operations."
+    }
+  }
+}
